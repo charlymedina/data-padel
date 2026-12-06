@@ -1,0 +1,15 @@
+# Données joueurs (données personnelles) : jamais dans le dépôt public
+data/
+*.duckdb
+*.duckdb.wal
+*.sqlite
+*.sqlite3
+logs/
+# Outils
+node_modules/
+dist/
+.astro/
+.venv/
+__pycache__/
+.env
+.env.*
