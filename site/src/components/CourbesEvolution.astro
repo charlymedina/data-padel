@@ -1,0 +1,160 @@
+---
+/**
+ * Deux petits graphiques alignés sur le même axe du temps : rang (axe inversé, 1 en haut) et points.
+ * Dessinés en SVG côté serveur (visibles sans JavaScript), puis redessinés à la largeur réelle ;
+ * le survol d'un graphique affiche la valeur des deux au même mois.
+ */
+import { svgCourbe, type PointCourbe } from '../lib/courbe';
+import type { PointHistorique } from '../lib/donnees';
+
+interface Props { historique: PointHistorique[] }
+const { historique } = Astro.props;
+const rangs: PointCourbe[] = historique.map((h) => ({ date: h.date, valeur: h.rang }));
+const points: PointCourbe[] = historique.filter((h) => h.points !== null).map((h) => ({ date: h.date, valeur: h.points! }));
+const fmt = (v: number) => Math.round(v).toLocaleString('fr-FR');
+const donnees = JSON.stringify(historique.map((h) => [h.date, h.rang, h.points]));
+---
+<div class="courbes" data-courbes={donnees}>
+  <figure class="carte courbe" data-serie="rang">
+    <figcaption><strong>Rang national</strong> <span class="muted petit">(1 = meilleur, en haut)</span></figcaption>
+    <div class="zone" set:html={svgCourbe(rangs, { largeur: 640, hauteur: 220, inverse: true, titre: 'Évolution du rang national', formatValeur: fmt })} />
+  </figure>
+  <figure class="carte courbe" data-serie="points">
+    <figcaption><strong>Points</strong></figcaption>
+    <div class="zone" set:html={svgCourbe(points, { largeur: 640, hauteur: 180, titre: 'Évolution des points', formatValeur: fmt })} />
+  </figure>
+  <div class="infobulle" role="status" hidden></div>
+</div>
+
+<style>
+  .courbes { position: relative; display: grid; gap: 0.75rem; }
+  .courbe { margin: 0; padding: 0.75rem 0.75rem 0.25rem; }
+  figcaption { margin: 0 0 0.25rem 0.25rem; }
+  .zone { width: 100%; overflow: hidden; touch-action: pan-y; }
+  .zone :global(svg) { display: block; max-width: 100%; height: auto; }
+  .zone :global(.grille) { stroke: var(--chart-grid); stroke-width: 1; }
+  .zone :global(.ligne-base), .zone :global(.repere) { stroke: var(--muted); stroke-width: 1; opacity: 0.6; }
+  .zone :global(.axe) { fill: var(--muted); font-size: 11.5px; font-family: inherit; }
+  .zone :global(.serie) { fill: none; stroke: var(--serie); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .zone :global(.point), .zone :global(.point-fin) { fill: var(--serie); stroke: var(--surface); stroke-width: 2; }
+  .zone :global(.curseur) { stroke: var(--ink-2); stroke-width: 1; stroke-dasharray: 3 3; }
+  .zone :global(.point-survol) { fill: var(--surface); stroke: var(--serie); stroke-width: 2.5; }
+  .infobulle { position: absolute; z-index: 5; pointer-events: none; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 0.45rem 0.65rem; box-shadow: 0 6px 20px rgb(0 0 0 / 18%); font-size: 0.85rem; white-space: nowrap; transform: translate(-50%, 0); }
+  .infobulle :global(.v) { font-weight: 750; }
+  .infobulle :global(.cle) { display: inline-block; width: 12px; height: 2px; background: var(--serie); vertical-align: middle; margin-right: 6px; }
+</style>
+
+<script>
+  import { geometrie, svgCourbe, type PointCourbe } from '../lib/courbe';
+
+  const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+  const moisCourt = (d: string) => `${MOIS[Number(d.slice(5, 7)) - 1]} ${d.slice(0, 4)}`;
+  const fmt = (v: number) => Math.round(v).toLocaleString('fr-FR');
+
+  for (const bloc of document.querySelectorAll<HTMLElement>('[data-courbes]')) {
+    const histo = JSON.parse(bloc.dataset.courbes ?? '[]') as [string, number, number | null][];
+    if (histo.length === 0) continue;
+    const series = {
+      rang: { points: histo.map(([date, r]) => ({ date, valeur: r })), inverse: true, hauteur: 220, titre: 'Évolution du rang national' },
+      points: { points: histo.filter((h) => h[2] !== null).map(([date, , p]) => ({ date, valeur: p! })), inverse: false, hauteur: 180, titre: 'Évolution des points' },
+    } satisfies Record<string, { points: PointCourbe[]; inverse: boolean; hauteur: number; titre: string }>;
+    const figures = [...bloc.querySelectorAll<HTMLElement>('figure[data-serie]')];
+    const bulle = bloc.querySelector<HTMLElement>('.infobulle')!;
+    let index = histo.length - 1;
+
+    const dessiner = () => {
+      for (const fig of figures) {
+        const zone = fig.querySelector<HTMLElement>('.zone')!;
+        const s = series[fig.dataset.serie as keyof typeof series];
+        const largeur = Math.max(260, Math.round(zone.clientWidth));
+        const hauteur = largeur < 480 ? Math.round(s.hauteur * 0.85) : s.hauteur;
+        zone.innerHTML = svgCourbe(s.points, { largeur, hauteur, inverse: s.inverse, titre: s.titre, formatValeur: fmt });
+        const svg = zone.querySelector('svg')!;
+        svg.setAttribute('tabindex', '0');
+        fig.dataset.largeur = String(largeur);
+        fig.dataset.hauteur = String(hauteur);
+      }
+    };
+
+    const montrer = (i: number, source: HTMLElement) => {
+      index = Math.max(0, Math.min(histo.length - 1, i));
+      const [date, rang, pts] = histo[index]!;
+      for (const fig of figures) {
+        const s = series[fig.dataset.serie as keyof typeof series];
+        const largeur = Number(fig.dataset.largeur);
+        const hauteur = Number(fig.dataset.hauteur);
+        const g = geometrie(s.points, { largeur, hauteur, inverse: s.inverse, titre: '' });
+        const pt = s.points.find((p) => p.date === date);
+        const survol = fig.querySelector<SVGGElement>('.survol');
+        if (!survol) continue;
+        const x = g.x(date);
+        survol.querySelector('line')!.setAttribute('x1', String(x));
+        survol.querySelector('line')!.setAttribute('x2', String(x));
+        const cercle = survol.querySelector('circle')!;
+        cercle.setAttribute('cx', String(x));
+        cercle.setAttribute('cy', String(pt ? g.y(pt.valeur) : -20));
+        survol.setAttribute('visibility', 'visible');
+      }
+      // Infobulle : valeurs d'abord, libellés ensuite (textContent uniquement).
+      bulle.replaceChildren();
+      const titre = document.createElement('div');
+      titre.className = 'muted';
+      titre.textContent = moisCourt(date);
+      const l1 = document.createElement('div');
+      const v1 = document.createElement('span'); v1.className = 'v'; v1.textContent = rang === 1 ? '1er' : `${fmt(rang)}e`;
+      l1.append(Object.assign(document.createElement('span'), { className: 'cle' }), v1, document.createTextNode(' rang'));
+      const l2 = document.createElement('div');
+      const v2 = document.createElement('span'); v2.className = 'v'; v2.textContent = pts === null ? '–' : fmt(pts);
+      l2.append(Object.assign(document.createElement('span'), { className: 'cle' }), v2, document.createTextNode(' points'));
+      bulle.append(titre, l1, l2);
+      bulle.hidden = false;
+      const fig = source.closest('figure')!;
+      const zone = fig.querySelector<HTMLElement>('.zone')!;
+      const s = series[fig.dataset.serie as keyof typeof series];
+      const g = geometrie(s.points, { largeur: Number(fig.dataset.largeur), hauteur: Number(fig.dataset.hauteur), inverse: s.inverse, titre: '' });
+      const echelle = zone.clientWidth / Number(fig.dataset.largeur);
+      const xPx = zone.offsetLeft + fig.offsetLeft + g.x(date) * echelle;
+      const largeurBulle = bulle.offsetWidth;
+      const xBorne = Math.max(largeurBulle / 2 + 4, Math.min(bloc.clientWidth - largeurBulle / 2 - 4, xPx));
+      bulle.style.left = `${xBorne}px`;
+      bulle.style.top = `${fig.offsetTop + 34}px`;
+    };
+
+    const cacher = () => {
+      bulle.hidden = true;
+      bloc.querySelectorAll('.survol').forEach((s) => s.setAttribute('visibility', 'hidden'));
+    };
+
+    const plusProche = (fig: HTMLElement, clientX: number) => {
+      const zone = fig.querySelector<HTMLElement>('.zone')!;
+      const rect = zone.getBoundingClientRect();
+      const s = series[fig.dataset.serie as keyof typeof series];
+      const largeur = Number(fig.dataset.largeur);
+      const g = geometrie(s.points, { largeur, hauteur: Number(fig.dataset.hauteur), inverse: s.inverse, titre: '' });
+      const x = ((clientX - rect.left) / rect.width) * largeur;
+      let meilleur = 0;
+      let ecart = Infinity;
+      histo.forEach(([date], i) => {
+        const e = Math.abs(g.x(date) - x);
+        if (e < ecart) { ecart = e; meilleur = i; }
+      });
+      return meilleur;
+    };
+
+    dessiner();
+    for (const fig of figures) {
+      const zone = fig.querySelector<HTMLElement>('.zone')!;
+      zone.addEventListener('pointermove', (e) => montrer(plusProche(fig, e.clientX), zone));
+      zone.addEventListener('pointerleave', cacher);
+      zone.addEventListener('focusin', () => montrer(index, zone));
+      zone.addEventListener('focusout', cacher);
+      zone.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowLeft') { e.preventDefault(); montrer(index - 1, zone); }
+        if (e.key === 'ArrowRight') { e.preventDefault(); montrer(index + 1, zone); }
+        if (e.key === 'Escape') cacher();
+      });
+    }
+    let attente: number | undefined;
+    new ResizeObserver(() => { clearTimeout(attente); attente = window.setTimeout(() => { cacher(); dessiner(); }, 100); }).observe(bloc);
+  }
+</script>

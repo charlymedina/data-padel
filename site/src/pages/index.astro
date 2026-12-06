@@ -1,0 +1,82 @@
+---
+import Base from '../layouts/Base.astro';
+import Recherche from '../components/Recherche.astro';
+import { depot } from '../lib/donnees';
+import { libelle, moisLong, nombre, nomAffiche, SEXES } from '../lib/texte';
+
+const d = depot();
+const [chiffres, topH, topF] = await Promise.all([d.chiffresCles(), d.top('H', 10), d.top('F', 10)]);
+const mois = chiffres.derniereDate ? moisLong(chiffres.derniereDate) : '';
+const tops = [
+  { sexe: 'H' as const, joueurs: topH },
+  { sexe: 'F' as const, joueurs: topF },
+];
+---
+
+<Base
+  title="Classement padel FFT : recherche de joueurs et historique depuis 2018"
+  description={`Classement français de padel (FFT) de ${mois} : ${nombre(chiffres.nbClassesH + chiffres.nbClassesF)} joueurs et joueuses classés, fiche et évolution de chacun depuis octobre 2018.`}
+>
+  <section class="hero">
+    <p class="surtitre">Classement fédéral · {mois}</p>
+    <h1>Le classement padel, <span class="souligne">joueur par joueur</span></h1>
+    <p class="chapeau">Retrouvez le rang, les points et toute l'évolution d'un joueur ou d'une joueuse depuis octobre 2018.</p>
+    <Recherche grand autofocus />
+  </section>
+
+  <section class="chiffres" aria-label="Chiffres clés">
+    <div class="carte chiffre"><span class="valeur">{nombre(chiffres.nbClassesH)}</span><span class="etiquette">joueurs classés</span></div>
+    <div class="carte chiffre"><span class="valeur">{nombre(chiffres.nbClassesF)}</span><span class="etiquette">joueuses classées</span></div>
+    <div class="carte chiffre"><span class="valeur">{mois}</span><span class="etiquette">dernier classement</span></div>
+    <div class="carte chiffre"><span class="valeur">{nombre(chiffres.nbDates)}</span><span class="etiquette">classements depuis {chiffres.premiereDate ? moisLong(chiffres.premiereDate) : '–'}</span></div>
+  </section>
+
+  <div class="grille-2">
+    {tops.map(({ sexe, joueurs }) => (
+      <section class="carte top">
+        <div class="top-tete">
+          <h2>Top 10 {SEXES[sexe].toLowerCase()}</h2>
+          <a href={`/classement?sexe=${sexe}`} class="petit">Tout le classement →</a>
+        </div>
+        <ol>
+          {joueurs.map((j) => (
+            <li>
+              <span class="r">{j.rang}</span>
+              <span class="qui">
+                <a href={`/joueur/${j.slug}`}>{nomAffiche(j.prenom, j.nom)}</a>
+                <span class="secondaire">{libelle(j.club)}</span>
+              </span>
+              <span class="pts">{nombre(j.points)} <span class="secondaire">pts</span></span>
+            </li>
+          ))}
+        </ol>
+      </section>
+    ))}
+  </div>
+  <p class="source">Source : classements publics Ten'Up / FFT. Site non officiel.</p>
+</Base>
+
+<style>
+  .hero { padding: 1.5rem 0 1.75rem; }
+  .surtitre { text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.8rem; font-weight: 700; color: var(--accent); margin-bottom: 0.4rem; }
+  .souligne { background: linear-gradient(transparent 62%, var(--balle) 62%, var(--balle) 90%, transparent 90%); padding: 0 0.1em; }
+  :global(:root[data-theme='dark']) .souligne { background: none; color: var(--balle); }
+  @media (prefers-color-scheme: dark) { :global(:root:not([data-theme='light'])) .souligne { background: none; color: var(--balle); } }
+  .chiffres { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.75rem; margin-bottom: 1.5rem; }
+  @media (min-width: 760px) { .chiffres { grid-template-columns: repeat(4, 1fr); } }
+  .chiffre { display: flex; flex-direction: column; gap: 0.15rem; }
+  .valeur { font-size: clamp(1.3rem, 3.6vw, 1.75rem); font-weight: 800; letter-spacing: -0.02em; }
+  .etiquette { color: var(--muted); font-size: 0.85rem; }
+  .top h2 { margin: 0; }
+  .top-tete { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin-bottom: 0.5rem; }
+  ol { list-style: none; margin: 0; padding: 0; }
+  li { display: flex; align-items: center; gap: 0.75rem; padding: 0.5rem 0; border-top: 1px solid var(--line); }
+  li:first-child { border-top: 0; }
+  .r { width: 1.9rem; height: 1.9rem; border-radius: 8px; display: grid; place-items: center; background: var(--surface-2); font-weight: 800; font-size: 0.9rem; flex: none; }
+  li:nth-child(-n + 3) .r { background: var(--header); color: var(--balle); }
+  .qui { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+  .qui a { color: var(--ink); font-weight: 650; text-decoration: none; }
+  .qui a:hover { color: var(--accent); text-decoration: underline; }
+  .qui .secondaire { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pts { font-weight: 700; white-space: nowrap; }
+</style>

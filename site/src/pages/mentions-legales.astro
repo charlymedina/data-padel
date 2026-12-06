@@ -1,0 +1,21 @@
+---
+import Texte from '../layouts/Texte.astro';
+import { EMAIL_CONTACT } from '../lib/site';
+---
+<Texte title="Mentions légales" description="Éditeur, hébergeur et conditions d'utilisation du site.">
+  <h1>Mentions légales</h1>
+
+  <h2>Éditeur</h2>
+  <p>Site personnel, non commercial. Contact : <a href={`mailto:${EMAIL_CONTACT}`}>{EMAIL_CONTACT}</a>.</p>
+  <p class="petit muted">Conformément à l'article 6-III de la loi pour la confiance dans l'économie numérique, l'identité de l'éditeur a été communiquée à l'hébergeur.</p>
+
+  <h2>Hébergeur</h2>
+  <p><span class="a-remplacer">[À compléter : nom, adresse et téléphone de l'hébergeur]</span></p>
+
+  <h2>Source des données et marques</h2>
+  <p>Les classements proviennent des classements publics de padel de la Fédération Française de Tennis (FFT), publiés sur Ten'Up. Ce site est <strong>indépendant et non officiel</strong> : il n'est ni édité, ni validé, ni soutenu par la FFT. « FFT » et « Ten'Up » sont des marques de leurs propriétaires respectifs ; aucun logo de la FFT n'est utilisé.</p>
+  <p>Seul le classement publié par la FFT fait foi. Malgré le soin apporté, des erreurs de reprise sont possibles : signalez-les à l'adresse ci-dessus.</p>
+
+  <h2>Données personnelles</h2>
+  <p>Voir la page <a href="/donnees-personnelles">Données personnelles et retrait</a>.</p>
+</Texte>

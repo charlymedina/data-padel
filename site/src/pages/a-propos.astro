@@ -1,0 +1,27 @@
+---
+import Texte from '../layouts/Texte.astro';
+import { depot } from '../lib/donnees';
+import { moisLong } from '../lib/texte';
+const c = await depot().chiffresCles();
+---
+<Texte title="À propos" description="D'où viennent les données de ce classement padel, et ce que ce site n'est pas.">
+  <h1>À propos</h1>
+  <p class="chapeau">Ce site permet de retrouver facilement un joueur ou une joueuse de padel au classement fédéral français et de suivre son évolution dans le temps.</p>
+
+  <h2>Les données</h2>
+  <ul>
+    <li><strong>Source</strong> : les classements publics de padel de la Fédération Française de Tennis (FFT), tels que publiés sur <strong>Ten'Up</strong>.</li>
+    <li><strong>Période</strong> : {c.nbDates} classements mensuels, de {c.premiereDate ? moisLong(c.premiereDate) : '–'} à {c.derniereDate ? moisLong(c.derniereDate) : '–'}.</li>
+    <li><strong>Mise à jour</strong> : une fois par mois, après la publication officielle.</li>
+    <li><strong>Mineurs exclus</strong> : aucun joueur ni aucune joueuse de moins de 18 ans n'apparaît sur ce site.</li>
+    <li><strong>Évolution</strong> : places gagnées (▲) ou perdues (▼) par rapport au classement précédent.</li>
+  </ul>
+  <p>En cas de différence, seul le classement publié par la FFT sur Ten'Up fait foi.</p>
+
+  <h2>Ce que ce site n'est pas</h2>
+  <p>Ce site est <strong>indépendant et non officiel</strong>. Il n'a aucun lien avec la Fédération Française de Tennis ni avec Ten'Up, et n'est ni validé ni soutenu par elles.</p>
+  <p>Il est <strong>non commercial</strong> : pas de publicité, pas d'abonnement, pas de traceur ni de mesure d'audience.</p>
+
+  <h2>Retrait d'une fiche</h2>
+  <p>Chaque fiche comporte un lien « Demander le retrait de ma fiche ». Voir <a href="/donnees-personnelles">Données personnelles</a>.</p>
+</Texte>

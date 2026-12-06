@@ -1,0 +1,35 @@
+---
+import Base from '../../layouts/Base.astro';
+import { depot } from '../../lib/donnees';
+import { libelle, moisLong, nombre, nomAffiche, SEXES, slugifier } from '../../lib/texte';
+
+const d = depot();
+const club = await d.clubParSlug(Astro.params.slug ?? '');
+if (!club) return Astro.rewrite('/404');
+const [joueurs, chiffres] = await Promise.all([d.joueursClub(club.club), d.chiffresCles()]);
+const nomClub = libelle(club.club);
+const groupes = (['H', 'F'] as const).map((s) => ({ sexe: s, joueurs: joueurs.filter((j) => j.sexe === s) })).filter((g) => g.joueurs.length > 0);
+---
+<Base title={`${nomClub} : joueurs de padel classés`} description={`Les ${nombre(joueurs.length)} joueurs et joueuses de padel classés FFT du club ${nomClub}${club.ligue ? ` (${libelle(club.ligue)})` : ''}.`}>
+  <p class="fil"><a href="/ligues">Ligues</a> › {club.ligue && <><a href={`/ligue/${slugifier(club.ligue)}`}>{libelle(club.ligue)}</a> › </>}{nomClub}</p>
+  <h1>{nomClub}</h1>
+  <p class="chapeau">{nombre(club.nbH)} joueurs et {nombre(club.nbF)} joueuses classés au classement de {chiffres.derniereDate ? moisLong(chiffres.derniereDate) : '–'}.</p>
+  <div class="grille-2">
+    {groupes.map((g) => (
+      <section>
+        <h2>{SEXES[g.sexe]}</h2>
+        <div class="tableau-wrap">
+          <table>
+            <thead><tr><th class="num" scope="col">Rang</th><th scope="col">Joueur</th><th class="num" scope="col">Points</th></tr></thead>
+            <tbody>
+              {g.joueurs.map((j) => (
+                <tr><td class="num rang">{nombre(j.rang)}</td><td class="nom"><a href={`/joueur/${j.slug}`}>{nomAffiche(j.prenom, j.nom)}</a></td><td class="num">{nombre(j.points)}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    ))}
+  </div>
+  <p class="source">Source : classements publics Ten'Up / FFT. Rang = rang national.</p>
+</Base>

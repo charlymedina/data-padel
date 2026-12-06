@@ -1,0 +1,50 @@
+---
+import Evolution from './Evolution.astro';
+import { libelle, nombre, nomAffiche } from '../lib/texte';
+import type { LigneClassement } from '../lib/donnees';
+
+interface Props {
+  lignes: LigneClassement[];
+  avecLigue?: boolean;
+  /** Vrai si un classement précédent existe (sinon pas de mention « nouv. »). */
+  avecPrecedent?: boolean;
+  legende: string;
+}
+const { lignes, avecLigue = true, avecPrecedent = true, legende } = Astro.props;
+---
+<div class="tableau-wrap">
+  <table>
+    <caption class="sr-only">{legende}</caption>
+    <thead>
+      <tr>
+        <th class="num" scope="col">Rang</th>
+        <th scope="col">Joueur</th>
+        <th scope="col" class="cacher-mobile">Club</th>
+        {avecLigue && <th scope="col" class="cacher-mobile">Ligue</th>}
+        <th class="num" scope="col">Points</th>
+        <th class="num cacher-mobile" scope="col">Tournois</th>
+        <th class="num" scope="col"><abbr title="Évolution par rapport au classement précédent">Évol.</abbr></th>
+      </tr>
+    </thead>
+    <tbody>
+      {lignes.map((l) => (
+        <tr>
+          <td class="num rang">{nombre(l.rang)}</td>
+          <td class="nom">
+            <a href={`/joueur/${l.slug}`}>{nomAffiche(l.prenom, l.nom)}</a>
+            <div class="secondaire mobile-club">{libelle(l.club)}</div>
+          </td>
+          <td class="cacher-mobile secondaire">{libelle(l.club)}</td>
+          {avecLigue && <td class="cacher-mobile secondaire">{libelle(l.ligue)}</td>}
+          <td class="num">{nombre(l.points)}</td>
+          <td class="num cacher-mobile">{nombre(l.nbTournois)}</td>
+          <td class="num"><Evolution valeur={l.evolution} nouveau={avecPrecedent} /></td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</div>
+<style>
+  .mobile-club { display: none; max-width: 52vw; overflow: hidden; text-overflow: ellipsis; }
+  @media (max-width: 640px) { .mobile-club { display: block; } }
+</style>

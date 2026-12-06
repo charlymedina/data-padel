@@ -1,0 +1,34 @@
+---
+import Base from '../layouts/Base.astro';
+import Recherche from '../components/Recherche.astro';
+import { depot } from '../lib/donnees';
+import { libelle, nomAffiche, rangTexte, SEXES } from '../lib/texte';
+
+const q = (Astro.url.searchParams.get('q') ?? '').trim().slice(0, 60);
+const resultats = q ? await depot().rechercher(q, 30) : [];
+---
+<Base title={q ? `Recherche « ${q} »` : 'Recherche'} description="Rechercher un joueur ou une joueuse de padel classé(e) FFT." noindex>
+  <h1>Rechercher un joueur</h1>
+  <Recherche valeur={q} />
+  {q && (
+    <section>
+      <h2>{resultats.length} résultat{resultats.length > 1 ? 's' : ''} pour « {q} »</h2>
+      {resultats.length > 0 ? (
+        <div class="tableau-wrap">
+          <table>
+            <thead><tr><th>Joueur</th><th>Club</th><th class="num">Rang</th></tr></thead>
+            <tbody>
+              {resultats.map((j) => (
+                <tr>
+                  <td class="nom"><a href={`/joueur/${j.slug}`}>{nomAffiche(j.prenom, j.nom)}</a></td>
+                  <td class="secondaire">{libelle(j.club)}</td>
+                  <td class="num">{j.rang ? `${rangTexte(j.rang)} ${SEXES[j.sexe].toLowerCase()}` : 'non classé·e'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : <p class="muted">Aucun joueur ne correspond. Vérifiez l'orthographe ou tapez seulement le nom de famille.</p>}
+    </section>
+  )}
+</Base>

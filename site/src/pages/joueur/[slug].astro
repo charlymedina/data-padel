@@ -1,0 +1,145 @@
+---
+import Base from '../../layouts/Base.astro';
+import CourbesEvolution from '../../components/CourbesEvolution.astro';
+import Evolution from '../../components/Evolution.astro';
+import { depot } from '../../lib/donnees';
+import { indexerFiches, lienRetrait } from '../../lib/site';
+import { dateCourte, libelle, moisCourt, moisLong, nombre, nomAffiche, rangTexte, SEXES, slugifier } from '../../lib/texte';
+
+const slug = Astro.params.slug ?? '';
+const d = depot();
+const joueur = /^[a-z0-9-]{1,120}$/.test(slug) ? await d.joueur(slug) : null;
+if (!joueur) {
+  Astro.response.status = 404;
+}
+const historique = joueur ? await d.historique(joueur.idCrm) : [];
+const slugClub = joueur?.club ? await d.slugClub(joueur.club, joueur.ligue) : null;
+const nom = joueur ? nomAffiche(joueur.prenom, joueur.nom) : '';
+const dernier = historique.at(-1);
+const meilleur = historique.reduce<(typeof historique)[number] | undefined>((m, h) => (!m || h.rang < m.rang ? h : m), undefined);
+const feminin = joueur?.sexe === 'F';
+const urlFiche = new URL(Astro.url.pathname, Astro.site).toString();
+const lignesTableau = [...historique].reverse();
+---
+
+{joueur ? (
+  <Base
+    title={`${nom} : classement padel FFT${joueur.rang ? `, ${rangTexte(joueur.rang)} (${moisCourt(joueur.dateDernierClassement ?? '')})` : ''}`}
+    description={`${nom}${joueur.club ? ` (${libelle(joueur.club)})` : ''} : rang au classement padel FFT ${SEXES[joueur.sexe].toLowerCase()}, points, meilleur classement et évolution mois par mois depuis ${joueur.datePremierClassement ? moisLong(joueur.datePremierClassement) : '2018'}.`}
+    noindex={!indexerFiches()}
+  >
+    <p class="fil"><a href={`/classement?sexe=${joueur.sexe}`}>Classement {SEXES[joueur.sexe].toLowerCase()}</a> › {nom}</p>
+    <header class="tete">
+      <h1>{nom}</h1>
+      <p class="infos">
+        {joueur.club && (slugClub ? <a href={`/club/${slugClub}`}>{libelle(joueur.club)}</a> : <span>{libelle(joueur.club)}</span>)}
+        {joueur.ligue && <><span aria-hidden="true">·</span><a href={`/ligue/${slugifier(joueur.ligue)}`}>{libelle(joueur.ligue)}</a></>}
+        {joueur.nationalite && joueur.nationalite !== 'FRA' && <><span aria-hidden="true">·</span><span>{joueur.nationalite}</span></>}
+        {joueur.assimile && <><span aria-hidden="true">·</span><span title="Joueur étranger assimilé au classement français">assimilé{feminin ? 'e' : ''}</span></>}
+      </p>
+    </header>
+
+    {!joueur.classeActuellement && joueur.dateDernierClassement && (
+      <p class="carte alerte">
+        {feminin ? 'Non classée' : 'Non classé'} au dernier classement. Dernière apparition : {moisLong(joueur.dateDernierClassement)}.
+      </p>
+    )}
+
+    <section class="tuiles" aria-label="Chiffres clés">
+      <div class="carte tuile principale">
+        <span class="etiquette">Rang national {joueur.classeActuellement && dernier ? `· ${moisCourt(dernier.date)}` : ''}</span>
+        <span class="valeur">{joueur.classeActuellement ? rangTexte(joueur.rang) : '–'}</span>
+        {joueur.classeActuellement && dernier && <span class="petit"><Evolution valeur={dernier.evolution} nouveau={historique.length > 1} /> <span class="muted">vs mois précédent</span></span>}
+      </div>
+      <div class="carte tuile">
+        <span class="etiquette">Points</span>
+        <span class="valeur">{joueur.classeActuellement ? nombre(joueur.points) : '–'}</span>
+      </div>
+      <div class="carte tuile">
+        <span class="etiquette">Meilleur rang</span>
+        <span class="valeur">{rangTexte(joueur.meilleurRang ?? meilleur?.rang)}</span>
+        {meilleur && <span class="petit muted">{moisLong(meilleur.date)}</span>}
+      </div>
+      <div class="carte tuile">
+        <span class="etiquette">Tournois comptabilisés</span>
+        <span class="valeur">{joueur.classeActuellement ? nombre(joueur.nbTournois) : '–'}</span>
+      </div>
+    </section>
+    <p class="petit muted">
+      Classé{feminin ? 'e' : ''} depuis {joueur.datePremierClassement ? moisLong(joueur.datePremierClassement) : '–'} · {historique.length} classement{historique.length > 1 ? 's' : ''} mensuel{historique.length > 1 ? 's' : ''}
+    </p>
+
+    {historique.length > 0 && (
+      <section>
+        <h2>Évolution depuis {moisLong(historique[0]!.date)}</h2>
+        <CourbesEvolution historique={historique} />
+      </section>
+    )}
+
+    {historique.length > 0 && (
+      <section>
+        <h2>Mois par mois</h2>
+        <details open={historique.length <= 24}>
+          <summary>{historique.length <= 24 ? 'Tableau' : `Afficher les ${historique.length} classements`}</summary>
+          <div class="tableau-wrap">
+            <table>
+              <caption class="sr-only">Historique mensuel de {nom}</caption>
+              <thead>
+                <tr><th scope="col">Classement</th><th class="num" scope="col">Rang</th><th class="num" scope="col">Évol.</th><th class="num" scope="col">Points</th><th class="num cacher-mobile" scope="col">Tournois</th><th scope="col" class="cacher-mobile">Club</th></tr>
+              </thead>
+              <tbody>
+                {lignesTableau.map((h, i) => (
+                  <tr>
+                    <td>{dateCourte(h.date)}</td>
+                    <td class="num rang">{nombre(h.rang)}</td>
+                    <td class="num"><Evolution valeur={h.evolution} nouveau={i < lignesTableau.length - 1} /></td>
+                    <td class="num">{nombre(h.points)}</td>
+                    <td class="num cacher-mobile">{nombre(h.nbTournois)}</td>
+                    <td class="cacher-mobile secondaire">{libelle(h.club)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      </section>
+    )}
+
+    <aside class="carte retrait">
+      <p>
+        Cette fiche reprend des informations publiées par la FFT sur Ten'Up. Vous êtes {nom} et ne souhaitez pas
+        apparaître sur ce site ?
+      </p>
+      <a class="bouton discret" href={lienRetrait(nom, urlFiche)}>Demander le retrait de ma fiche</a>
+      <a class="petit" href="/donnees-personnelles">Comment sont traitées vos données</a>
+    </aside>
+    <p class="source">Source : classements publics Ten'Up / FFT. Site non officiel, sans lien avec la FFT.</p>
+  </Base>
+) : (
+  <Base title="Joueur introuvable" description="Cette fiche n'existe pas ou a été retirée." noindex>
+    <h1>Fiche introuvable</h1>
+    <p>Cette fiche n'existe pas, n'existe plus ou a été retirée à la demande de la personne.</p>
+    <p><a href="/recherche">Rechercher un joueur</a></p>
+  </Base>
+)}
+
+<style>
+  .tete { margin-bottom: 1rem; }
+  .infos { display: flex; flex-wrap: wrap; gap: 0.4rem; color: var(--ink-2); margin: 0; }
+  .infos a { color: var(--ink-2); }
+  .alerte { border-left: 4px solid var(--balle); }
+  .tuiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.75rem; margin: 1rem 0 0.5rem; }
+  @media (min-width: 760px) { .tuiles { grid-template-columns: 1.3fr 1fr 1fr 1fr; } }
+  .tuile { display: flex; flex-direction: column; gap: 0.15rem; }
+  .tuile .etiquette { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+  .tuile .valeur { font-size: clamp(1.5rem, 4vw, 2rem); font-weight: 850; letter-spacing: -0.02em; line-height: 1.1; }
+  .principale { background: var(--header); color: var(--header-ink); border-color: var(--header); }
+  .principale .etiquette, .principale .muted { color: rgb(232 238 245 / 75%); }
+  .principale .valeur { color: var(--balle); font-size: clamp(1.9rem, 5vw, 2.6rem); }
+  .principale :global(.evo.hausse) { color: #7fe0a0; }
+  .principale :global(.evo.baisse) { color: #ffa39b; }
+  .principale :global(.evo.stable), .principale :global(.evo.nouveau) { color: rgb(232 238 245 / 75%); }
+  summary { cursor: pointer; font-weight: 600; margin-bottom: 0.5rem; color: var(--accent); }
+  .retrait { margin-top: 2rem; display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
+  .retrait p { margin: 0; flex: 1 1 100%; color: var(--ink-2); font-size: 0.92rem; }
+</style>

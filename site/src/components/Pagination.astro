@@ -1,0 +1,31 @@
+---
+/** Pagination : conserve les autres paramètres de l'URL. */
+interface Props { page: number; nbPages: number; url: URL }
+const { page, nbPages, url } = Astro.props;
+const lien = (p: number) => {
+  const u = new URL(url);
+  if (p === 1) u.searchParams.delete('page'); else u.searchParams.set('page', String(p));
+  return `${u.pathname}${u.search}`;
+};
+const pages = [...new Set([1, page - 2, page - 1, page, page + 1, page + 2, nbPages])].filter((p) => p >= 1 && p <= nbPages).sort((a, b) => a - b);
+---
+{nbPages > 1 && (
+  <nav class="pagination" aria-label="Pages">
+    {page > 1 ? <a href={lien(page - 1)} rel="prev">‹ Préc.</a> : <span class="off">‹ Préc.</span>}
+    {pages.map((p, i) => (
+      <>
+        {i > 0 && p - pages[i - 1]! > 1 && <span class="gap">…</span>}
+        {p === page ? <span aria-current="page" class="cur">{p.toLocaleString('fr-FR')}</span> : <a href={lien(p)}>{p.toLocaleString('fr-FR')}</a>}
+      </>
+    ))}
+    {page < nbPages ? <a href={lien(page + 1)} rel="next">Suiv. ›</a> : <span class="off">Suiv. ›</span>}
+  </nav>
+)}
+<style>
+  .pagination { display: flex; flex-wrap: wrap; gap: 0.3rem; justify-content: center; margin: 1.25rem 0; }
+  .pagination a, .pagination span { min-width: 2.4rem; padding: 0.4rem 0.6rem; border-radius: 8px; text-align: center; text-decoration: none; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 0.92rem; }
+  .pagination a:hover { border-color: var(--accent); }
+  .pagination .cur { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; }
+  .pagination .off { color: var(--muted); opacity: 0.6; }
+  .pagination .gap { border: 0; background: none; min-width: auto; }
+</style>

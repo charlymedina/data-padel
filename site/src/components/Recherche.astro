@@ -1,0 +1,118 @@
+---
+/** Champ de recherche de joueur avec suggestions (API /api/recherche.json). Sans JavaScript : page /recherche. */
+interface Props { grand?: boolean; autofocus?: boolean; valeur?: string }
+const { grand = false, autofocus = false, valeur = '' } = Astro.props;
+---
+
+<form class:list={['recherche', { grand }]} action="/recherche" method="get" role="search" data-recherche>
+  <label for="champ-recherche" class="sr-only">Rechercher un joueur ou une joueuse</label>
+  <div class="champ">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+    <input
+      id="champ-recherche"
+      name="q"
+      type="search"
+      value={valeur}
+      placeholder="Nom d'un joueur ou d'une joueuse…"
+      autocomplete="off"
+      spellcheck="false"
+      minlength="2"
+      maxlength="60"
+      required
+      autofocus={autofocus}
+      role="combobox"
+      aria-autocomplete="list"
+      aria-expanded="false"
+      aria-controls="suggestions"
+    />
+  </div>
+  <ul id="suggestions" role="listbox" aria-label="Suggestions" hidden></ul>
+  <p class="sr-only" aria-live="polite" data-annonce></p>
+</form>
+
+<style>
+  .recherche { position: relative; width: 100%; max-width: 40rem; }
+  .champ { display: flex; align-items: center; gap: 0.5rem; background: var(--surface); border: 1.5px solid var(--line); border-radius: 12px; padding: 0 0.9rem; color: var(--muted); }
+  .champ:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  input { flex: 1; border: 0; background: transparent; outline: none; padding: 0.7rem 0; font-size: 1rem; min-width: 0; }
+  .grand input { padding: 0.95rem 0; font-size: 1.1rem; }
+  ul { position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 6px); margin: 0; padding: 0.3rem; list-style: none; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 30px rgb(0 0 0 / 18%); max-height: 24rem; overflow-y: auto; }
+  ul :global(li) { display: flex; gap: 0.6rem; align-items: baseline; padding: 0.55rem 0.7rem; border-radius: 8px; cursor: pointer; }
+  ul :global(li[aria-selected='true']), ul :global(li:hover) { background: var(--accent-soft); }
+  ul :global(.n) { font-weight: 650; color: var(--ink); }
+  ul :global(.c) { color: var(--muted); font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+  ul :global(.r) { margin-left: auto; font-size: 0.85rem; color: var(--ink-2); white-space: nowrap; }
+  ul :global(.vide) { color: var(--muted); cursor: default; }
+</style>
+
+<script>
+  type Resultat = { slug: string; nom: string; sexe: 'H' | 'F'; rang: number | null; club: string | null };
+  const DELAI_MS = 200;
+
+  for (const form of document.querySelectorAll<HTMLFormElement>('[data-recherche]')) {
+    const champ = form.querySelector('input')!;
+    const liste = form.querySelector<HTMLUListElement>('[role=listbox]')!;
+    const annonce = form.querySelector<HTMLElement>('[data-annonce]')!;
+    let resultats: Resultat[] = [];
+    let actif = -1;
+    let minuterie: number | undefined;
+    let controleur: AbortController | undefined;
+
+    const fermer = () => { liste.hidden = true; champ.setAttribute('aria-expanded', 'false'); actif = -1; champ.removeAttribute('aria-activedescendant'); };
+    const ouvrir = () => { liste.hidden = false; champ.setAttribute('aria-expanded', 'true'); };
+    const selectionner = (i: number) => {
+      actif = i;
+      liste.querySelectorAll('li[role=option]').forEach((li, k) => li.setAttribute('aria-selected', String(k === i)));
+      if (i >= 0) champ.setAttribute('aria-activedescendant', `sugg-${i}`); else champ.removeAttribute('aria-activedescendant');
+    };
+    const afficher = () => {
+      liste.replaceChildren();
+      if (resultats.length === 0) {
+        const li = document.createElement('li');
+        li.className = 'vide';
+        li.textContent = 'Aucun joueur trouvé';
+        liste.append(li);
+      }
+      resultats.forEach((r, i) => {
+        const li = document.createElement('li');
+        li.id = `sugg-${i}`;
+        li.setAttribute('role', 'option');
+        const n = document.createElement('span'); n.className = 'n'; n.textContent = r.nom;
+        const c = document.createElement('span'); c.className = 'c'; c.textContent = r.club ?? '';
+        const rg = document.createElement('span'); rg.className = 'r';
+        rg.textContent = r.rang ? `${r.rang === 1 ? '1er' : `${r.rang.toLocaleString('fr-FR')}e`} ${r.sexe === 'F' ? 'D' : 'M'}` : 'non classé·e';
+        li.append(n, c, rg);
+        li.addEventListener('mousedown', (e) => { e.preventDefault(); location.href = `/joueur/${r.slug}`; });
+        liste.append(li);
+      });
+      annonce.textContent = `${resultats.length} résultat${resultats.length > 1 ? 's' : ''}`;
+      ouvrir();
+      selectionner(-1);
+    };
+    const chercher = async (q: string) => {
+      controleur?.abort();
+      controleur = new AbortController();
+      try {
+        const rep = await fetch(`/api/recherche.json?q=${encodeURIComponent(q)}`, { signal: controleur.signal });
+        if (!rep.ok) return;
+        resultats = (await rep.json()) as Resultat[];
+        afficher();
+      } catch { /* requête annulée ou réseau : on garde l'affichage */ }
+    };
+
+    champ.addEventListener('input', () => {
+      clearTimeout(minuterie);
+      const q = champ.value.trim();
+      if (q.length < 2) { fermer(); return; }
+      minuterie = window.setTimeout(() => chercher(q), DELAI_MS);
+    });
+    champ.addEventListener('keydown', (e) => {
+      if (liste.hidden) return;
+      if (e.key === 'ArrowDown') { e.preventDefault(); selectionner(Math.min(actif + 1, resultats.length - 1)); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); selectionner(Math.max(actif - 1, -1)); }
+      else if (e.key === 'Escape') fermer();
+      else if (e.key === 'Enter' && actif >= 0 && resultats[actif]) { e.preventDefault(); location.href = `/joueur/${resultats[actif]!.slug}`; }
+    });
+    champ.addEventListener('blur', () => setTimeout(fermer, 100));
+  }
+</script>

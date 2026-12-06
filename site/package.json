@@ -1,0 +1,27 @@
+{
+  "name": "data-padel-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "fixture": "node scripts/make-fixture.mjs",
+    "dev": "astro dev --host 0.0.0.0",
+    "build": "astro build",
+    "start": "HOST=0.0.0.0 node dist/server/entry.mjs",
+    "check": "astro check",
+    "test": "vitest run"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@astrojs/node": "11.1.15",
+    "astro": "7.4.13",
+    "better-sqlite3": "13.2.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.12",
+    "@types/better-sqlite3": "9.6.0",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}

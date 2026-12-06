@@ -1,0 +1,14 @@
+---
+import Base from './Base.astro';
+interface Props { title: string; description: string }
+const { title, description } = Astro.props;
+---
+<Base title={title} description={description}>
+  <article class="texte"><slot /></article>
+</Base>
+<style>
+  .texte { max-width: 46rem; }
+  .texte :global(h2) { margin-top: 2rem; }
+  .texte :global(li) { margin-bottom: 0.4rem; }
+  .texte :global(.a-remplacer) { background: var(--accent-soft); padding: 0 0.3em; border-radius: 4px; }
+</style>

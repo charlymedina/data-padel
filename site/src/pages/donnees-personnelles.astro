@@ -1,0 +1,39 @@
+---
+import Texte from '../layouts/Texte.astro';
+import { EMAIL_CONTACT } from '../lib/site';
+---
+<Texte title="Données personnelles et retrait" description="Quelles données sont publiées, pourquoi, et comment demander le retrait de votre fiche.">
+  <h1>Données personnelles</h1>
+  <p class="chapeau">Ce site publie des informations sur des personnes (nom, classement…). Voici ce qui est publié, pourquoi, et comment vous y opposer.</p>
+
+  <h2>Responsable du traitement</h2>
+  <p>L'éditeur du site (voir <a href="/mentions-legales">mentions légales</a>), joignable à <a href={`mailto:${EMAIL_CONTACT}`}>{EMAIL_CONTACT}</a>.</p>
+
+  <h2>Données publiées</h2>
+  <ul>
+    <li>Nom, prénom, sexe, nationalité, club, ligue ;</li>
+    <li>rang, points, nombre de tournois et meilleur rang, mois par mois depuis le premier classement connu.</li>
+  </ul>
+  <p>Ne sont <strong>jamais</strong> publiés : date de naissance, numéro de licence, coordonnées. Les <strong>mineurs sont exclus</strong>.</p>
+
+  <h2>Origine des données</h2>
+  <p>Les classements publics de padel de la FFT, publiés sur Ten'Up. Seules les informations visibles publiquement, sans compte, sont reprises.</p>
+
+  <h2>Finalité et base légale</h2>
+  <p>Information sportive de la communauté du padel (consultation du classement fédéral et de son évolution). Base légale : <strong>intérêt légitime</strong> (article 6.1.f du RGPD).</p>
+
+  <h2>Vos droits et le retrait de votre fiche</h2>
+  <p>Vous pouvez vous opposer à la publication de vos données, en demander l'accès, la rectification ou l'effacement :</p>
+  <ul>
+    <li>avec le lien <strong>« Demander le retrait de ma fiche »</strong> présent sur chaque fiche ;</li>
+    <li>ou en écrivant à <a href={`mailto:${EMAIL_CONTACT}`}>{EMAIL_CONTACT}</a>.</li>
+  </ul>
+  <p>La demande est traitée sous 72 heures (au plus tard un mois). La fiche est retirée et la personne est placée sur une liste de blocage pour ne pas réapparaître lors des mises à jour suivantes.</p>
+  <p>Vous pouvez aussi adresser une réclamation à la CNIL (<a href="https://www.cnil.fr" rel="noopener">cnil.fr</a>).</p>
+
+  <h2>Conservation</h2>
+  <p>Les données sont mises à jour chaque mois à partir du classement officiel. Les joueurs qui ne sont plus classés restent consultables avec leur historique ; leur fiche peut être retirée à tout moment sur demande.</p>
+
+  <h2>Cookies et traceurs</h2>
+  <p>Aucun cookie, aucune mesure d'audience, aucune publicité. Seul votre choix de thème clair ou sombre est mémorisé dans votre navigateur.</p>
+</Texte>

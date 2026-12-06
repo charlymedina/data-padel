@@ -1,0 +1,83 @@
+---
+import Base from '../layouts/Base.astro';
+import TableJoueurs from '../components/TableJoueurs.astro';
+import Pagination from '../components/Pagination.astro';
+import { depot } from '../lib/donnees';
+import { estSexe, libelle, moisLong, nombre, SEXES, type Sexe } from '../lib/texte';
+
+const p = Astro.url.searchParams;
+const sexe: Sexe = estSexe(p.get('sexe')) ? (p.get('sexe') as Sexe) : 'H';
+const d = depot();
+const [dates, ligues] = await Promise.all([d.dates(sexe), d.ligues()]);
+const dateDemandee = p.get('date') ?? '';
+const date = dates.includes(dateDemandee) ? dateDemandee : dates[0];
+const ligue = ligues.find((l) => l.ligue === p.get('ligue'))?.ligue;
+const q = (p.get('q') ?? '').trim().slice(0, 60);
+const page = Number.parseInt(p.get('page') ?? '1', 10) || 1;
+
+const resultat = await d.classement({ sexe, date, ligue, q, page });
+const iDate = date ? dates.indexOf(date) : -1;
+const avecPrecedent = iDate >= 0 && iDate < dates.length - 1;
+const filtre = Boolean(q || ligue || (date && date !== dates[0]) || page > 1);
+
+const lienSexe = (s: Sexe) => {
+  const u = new URL(Astro.url);
+  u.searchParams.set('sexe', s);
+  u.searchParams.delete('page');
+  u.searchParams.delete('date');
+  return `${u.pathname}${u.search}`;
+};
+const titre = `Classement padel ${SEXES[sexe].toLowerCase()}${ligue ? ` · ${libelle(ligue)}` : ''} · ${date ? moisLong(date) : ''}`;
+---
+
+<Base
+  title={`${titre}${resultat.page > 1 ? ` (page ${resultat.page})` : ''}`}
+  description={`Classement FFT de padel ${SEXES[sexe].toLowerCase()} de ${date ? moisLong(date) : ''} : ${nombre(resultat.total)} classé${sexe === 'F' ? 'es' : 's'}, avec points, tournois et évolution.`}
+  noindex={filtre}
+>
+  <h1>Classement {SEXES[sexe].toLowerCase()}</h1>
+  <p class="chapeau">
+    {date && <>Classement de <strong>{moisLong(date)}</strong> · </>}
+    {nombre(resultat.total)} {sexe === 'F' ? 'joueuses classées' : 'joueurs classés'}{ligue && <> en {libelle(ligue)}</>}{q && <> correspondant à « {q} »</>}
+  </p>
+
+  <nav class="pastilles" aria-label="Sexe">
+    {(['H', 'F'] as const).map((s) => <a href={lienSexe(s)} aria-current={s === sexe ? 'true' : undefined}>{SEXES[s]}</a>)}
+  </nav>
+
+  <form class="filtres" method="get" action="/classement">
+    <input type="hidden" name="sexe" value={sexe} />
+    <label>Classement du
+      <select name="date">
+        {dates.map((dt) => <option value={dt} selected={dt === date}>{moisLong(dt)}</option>)}
+      </select>
+    </label>
+    <label>Ligue
+      <select name="ligue">
+        <option value="">Toutes les ligues</option>
+        {ligues.map((l) => <option value={l.ligue} selected={l.ligue === ligue}>{libelle(l.ligue)}</option>)}
+      </select>
+    </label>
+    <label>Nom
+      <input type="search" name="q" value={q} placeholder="ex. dupont" maxlength="60" />
+    </label>
+    <button class="bouton" type="submit">Filtrer</button>
+    {filtre && <a class="bouton discret" href={`/classement?sexe=${sexe}`}>Réinitialiser</a>}
+  </form>
+
+  {resultat.lignes.length > 0 ? (
+    <>
+      <TableJoueurs lignes={resultat.lignes} avecLigue={!ligue} avecPrecedent={avecPrecedent} legende={titre} />
+      <Pagination page={resultat.page} nbPages={resultat.nbPages} url={Astro.url} />
+    </>
+  ) : (
+    <p class="carte">Aucun résultat pour ces filtres.</p>
+  )}
+  <p class="source">Source : classements publics Ten'Up / FFT. Évolution = places gagnées ou perdues par rapport au classement précédent.</p>
+</Base>
+<script>
+  // Changer la date ou la ligue relance le filtre sans clic sur « Filtrer ».
+  for (const s of document.querySelectorAll<HTMLSelectElement>('.filtres select')) {
+    s.addEventListener('change', () => s.form?.requestSubmit());
+  }
+</script>

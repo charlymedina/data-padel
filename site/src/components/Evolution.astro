@@ -1,0 +1,14 @@
+---
+/** Places gagnées (▲) ou perdues (▼) ; null = entrée ou pas de classement précédent. */
+interface Props { valeur: number | null; nouveau?: boolean }
+const { valeur, nouveau = false } = Astro.props;
+---
+{valeur === null ? (
+  nouveau ? <span class="evo nouveau" title="Absent du classement précédent">nouv.</span> : <span class="evo stable">–</span>
+) : valeur > 0 ? (
+  <span class="evo hausse" title={`Gagne ${valeur} place${valeur > 1 ? 's' : ''}`}><span aria-hidden="true">▲</span> {valeur.toLocaleString('fr-FR')}<span class="sr-only"> places gagnées</span></span>
+) : valeur < 0 ? (
+  <span class="evo baisse" title={`Perd ${-valeur} place${valeur < -1 ? 's' : ''}`}><span aria-hidden="true">▼</span> {(-valeur).toLocaleString('fr-FR')}<span class="sr-only"> places perdues</span></span>
+) : (
+  <span class="evo stable" title="Même rang">=</span>
+)}

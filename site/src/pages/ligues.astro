@@ -1,0 +1,23 @@
+---
+import Base from '../layouts/Base.astro';
+import { depot } from '../lib/donnees';
+import { libelle, moisLong, nombre } from '../lib/texte';
+
+const d = depot();
+const [ligues, chiffres] = await Promise.all([d.ligues(), d.chiffresCles()]);
+---
+<Base title="Classement padel par ligue" description="Les joueurs et joueuses de padel classés FFT dans chaque ligue régionale.">
+  <h1>Ligues régionales</h1>
+  <p class="chapeau">Joueurs et joueuses classés par ligue au classement de {chiffres.derniereDate ? moisLong(chiffres.derniereDate) : '–'}.</p>
+  <div class="tableau-wrap">
+    <table>
+      <thead><tr><th scope="col">Ligue</th><th class="num" scope="col">Messieurs</th><th class="num" scope="col">Dames</th></tr></thead>
+      <tbody>
+        {ligues.map((l) => (
+          <tr><td class="nom"><a href={`/ligue/${l.slug}`}>{libelle(l.ligue)}</a></td><td class="num">{nombre(l.nbH)}</td><td class="num">{nombre(l.nbF)}</td></tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+  <p class="source">Source : classements publics Ten'Up / FFT.</p>
+</Base>
