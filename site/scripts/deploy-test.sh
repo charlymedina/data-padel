@@ -13,7 +13,7 @@
 #   bash site/scripts/deploy-test.sh --local         # pas de Cloudflare : base D1 locale + aperçu sur :4321
 #   D1_DEPUIS=2024-01-01 bash site/scripts/deploy-test.sh   # n'importe que les classements depuis cette date
 #
-# Identifiants Cloudflare : fichier /root/.claude/dotfiles/cloudflare-padel.env (hors dépôt), contenant
+# Identifiants Cloudflare : fichier /DATA/Projets/_secrets/cloudflare.env (hors dépôt), contenant
 #   CLOUDFLARE_API_TOKEN=...   (droits : Workers Scripts Edit, D1 Edit, Account Settings Read)
 #   CLOUDFLARE_ACCOUNT_ID=...
 # (ou variable FICHIER_IDENTIFIANTS=chemin). Son contenu n'est jamais affiché.
@@ -27,7 +27,7 @@ SITE="$(cd "$(dirname "$0")/.." && pwd)"
 PIPELINE="$SITE/../pipeline"
 BASE_D1="data-padel-test"
 DOSSIER_SQL="$SITE/scripts/.d1-import"
-FICHIER_IDENTIFIANTS="${FICHIER_IDENTIFIANTS:-/root/.claude/dotfiles/cloudflare-padel.env}"
+FICHIER_IDENTIFIANTS="${FICHIER_IDENTIFIANTS:-/DATA/Projets/_secrets/cloudflare.env}"
 export PATH="/root/.claude/tools/bin:$PATH"
 export WRANGLER_SEND_METRICS=false
 
