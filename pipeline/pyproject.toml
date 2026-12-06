@@ -1,0 +1,25 @@
+[project]
+name = "padel-pipeline"
+version = "0.1.0"
+description = "Pipeline de données data-padel : classements padel FFT (API publique Ten'Up) → DuckDB → SQLite"
+readme = "README.md"
+authors = [
+    { name = "Charly Medina", email = "116634593+charlymedina@users.noreply.github.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "duckdb>=2.0.1",
+    "httpx>=0.29.0",
+]
+
+[project.scripts]
+padel = "padel_pipeline:main"
+
+[build-system]
+requires = ["uv_build>=0.13.9,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
