@@ -8,7 +8,11 @@
     "build": "astro build",
     "start": "HOST=0.0.0.0 node dist/server/entry.mjs",
     "check": "astro check",
-    "test": "vitest run"
+    "test": "vitest run",
+    "build:cloudflare": "CIBLE=cloudflare astro build",
+    "preview:cloudflare": "CIBLE=cloudflare astro preview --host 0.0.0.0",
+    "d1:sql": "node scripts/d1-sql.mjs",
+    "deploy:test": "bash scripts/deploy-test.sh"
   },
   "engines": {
     "node": ">=22"
@@ -20,8 +24,11 @@
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",
+    "@astrojs/cloudflare": "14.4.10",
+    "@cloudflare/workers-types": "5.20261203.1",
     "@types/better-sqlite3": "9.6.0",
     "typescript": "5.9.3",
-    "vitest": "5.1.2"
+    "vitest": "5.1.2",
+    "wrangler": "4.165.0"
   }
 }

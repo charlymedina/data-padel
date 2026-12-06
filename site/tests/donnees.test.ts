@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, test } from 'vitest';
 import { resolve } from 'node:path';
-import { ouvrirBase } from '../src/lib/donnees/index';
+import { ouvrirBase } from '../src/lib/donnees/node';
 import { creerDepotSqlite, motsRecherche, PAR_PAGE_MAX } from '../src/lib/donnees/sqlite';
 import type { DepotPadel } from '../src/lib/donnees/types';
 

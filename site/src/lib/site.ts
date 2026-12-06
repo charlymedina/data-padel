@@ -25,5 +25,17 @@ export const CACHE_API = 'public, max-age=600, s-maxage=3600';
  * mettre INDEXER_FICHES=1 dans l'environnement pour l'activer quand la décision sera prise.
  */
 export function indexerFiches(): boolean {
-  return process.env.INDEXER_FICHES === '1';
+  if (estSiteTest()) return false;
+  return typeof process !== 'undefined' && process.env?.INDEXER_FICHES === '1';
 }
+
+/**
+ * Version de test non référencée (build avec SITE_TEST=1, ou cible Cloudflare par défaut) :
+ * noindex sur toutes les pages, en-tête X-Robots-Tag, robots.txt « Disallow: / », bandeau « Version de test ».
+ */
+export function estSiteTest(): boolean {
+  return typeof __SITE_TEST__ !== 'undefined' && __SITE_TEST__ === true;
+}
+
+/** Valeur commune de la balise meta robots et de l'en-tête X-Robots-Tag en version de test. */
+export const ROBOTS_SITE_TEST = 'noindex, nofollow';

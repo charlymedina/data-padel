@@ -1,0 +1,22 @@
+// Configuration Cloudflare Workers de la VERSION DE TEST (non référencée) du site.
+// Utilisée seulement par la cible cloudflare : `CIBLE=cloudflare npm run build`, puis `wrangler deploy`.
+// Déploiement complet (export → D1 → build → mise en ligne) : scripts/deploy-test.sh
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "data-padel-test",
+  "main": "@astrojs/cloudflare/entrypoints/server",
+  "compatibility_date": "2026-11-20",
+  "compatibility_flags": ["nodejs_compat"],
+  // URL publique en *.workers.dev ; pas d'URL de prévisualisation par version.
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "data-padel-test",
+      // Identifiant renseigné automatiquement par scripts/deploy-test.sh (pas un secret).
+      "database_id": "00000000-0000-0000-0000-000000000000"
+    }
+  ]
+}

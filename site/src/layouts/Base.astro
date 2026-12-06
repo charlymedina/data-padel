@@ -2,6 +2,7 @@
 import '../styles/global.css';
 import SiteHeader from '../components/SiteHeader.astro';
 import SiteFooter from '../components/SiteFooter.astro';
+import { estSiteTest, ROBOTS_SITE_TEST } from '../lib/site';
 
 interface Props {
   title: string;
@@ -11,6 +12,7 @@ interface Props {
 }
 const { title, description, noindex = false } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
+const siteTest = estSiteTest();
 const titreComplet = title.includes('Classement padel') ? title : `${title} · Classement padel`;
 ---
 
@@ -23,7 +25,13 @@ const titreComplet = title.includes('Classement padel') ? title : `${title} · C
     <script is:inline src="/theme-init.js"></script>
     <title>{titreComplet}</title>
     <meta name="description" content={description} />
-    {noindex ? <meta name="robots" content="noindex, follow" /> : <link rel="canonical" href={canonical} />}
+    {siteTest ? (
+      <meta name="robots" content={ROBOTS_SITE_TEST} />
+    ) : noindex ? (
+      <meta name="robots" content="noindex, follow" />
+    ) : (
+      <link rel="canonical" href={canonical} />
+    )}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="theme-color" content="#0f2a4a" />
     <meta property="og:title" content={titreComplet} />
@@ -33,6 +41,7 @@ const titreComplet = title.includes('Classement padel') ? title : `${title} · C
   </head>
   <body>
     <a href="#contenu" class="sr-only">Aller au contenu</a>
+    {siteTest && <p class="bandeau-test" role="note">Version de test : données en cours de vérification, site non référencé.</p>}
     <SiteHeader />
     <main id="contenu" tabindex="-1">
       <slot />
@@ -40,3 +49,7 @@ const titreComplet = title.includes('Classement padel') ? title : `${title} · C
     <SiteFooter />
   </body>
 </html>
+
+<style>
+  .bandeau-test { margin: 0; padding: 0.3rem 1rem; text-align: center; font-size: 0.8rem; background: var(--surface-2); color: var(--ink-2); border-bottom: 1px solid var(--line); }
+</style>
